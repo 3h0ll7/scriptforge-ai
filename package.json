@@ -13,7 +13,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@fontsource/space-grotesk": "^5.0.0",
+    "@fontsource-variable/readex-pro": "^5.0.0",
+    "@fontsource/courier-prime": "^5.0.0",
     "@hookform/resolvers": "^3.10.0",
     "@lovable.dev/cloud-auth-js": "^1.2.0",
     "@radix-ui/react-accordion": "^1.2.11",
@@ -65,6 +66,7 @@
     "sonner": "^1.7.4",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
+    "three": "^0.170.0",
     "vaul": "^0.9.9",
     "zod": "^3.25.76"
   },
@@ -77,6 +79,7 @@
     "@types/node": "^22.16.5",
     "@types/react": "^18.3.23",
     "@types/react-dom": "^18.3.7",
+    "@types/three": "^0.170.0",
     "@vitejs/plugin-react-swc": "^3.11.0",
     "autoprefixer": "^10.4.21",
     "eslint": "^9.32.0",

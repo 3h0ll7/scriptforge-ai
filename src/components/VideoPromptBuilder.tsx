@@ -1,41 +1,31 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { Check, Copy, Film, Wand2 } from "lucide-react";
+import { Copy } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { useAppSettings } from "@/hooks/useAppSettings";
-import { enhancePrompt } from "@/lib/generateScript";
+import { enhancePrompt, errorKey } from "@/lib/generateScript";
 import type { ScriptInput } from "@/components/ScriptForm";
 import type { ScriptResult } from "@/components/ScriptOutput";
+import { dialogueText } from "@/lib/scriptText";
 
 interface Props {
   input: ScriptInput;
   result: ScriptResult;
 }
 
-const formatScript = (result: ScriptResult) =>
-  result.script.map((section) => `[${section.timestamp}] ${section.dialogue}`).join("\n\n");
-
 export default function VideoPromptBuilder({ input, result }: Props) {
   const { t } = useAppSettings();
   const [hook, setHook] = useState(result.hook.text);
-  const [script, setScript] = useState(() => formatScript(result));
+  const [script, setScript] = useState(() => dialogueText(result));
   const [prompt, setPrompt] = useState("");
   const [isBuilding, setIsBuilding] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setHook(result.hook.text);
-    setScript(formatScript(result));
+    setScript(dialogueText(result));
     setPrompt("");
   }, [result]);
 
   const handleBuild = async () => {
-    if (!hook.trim() || !script.trim()) {
-      toast.error(t("hook_script_required"));
-      return;
-    }
-
     setIsBuilding(true);
     try {
       const sourceText = `${input.sourceText?.trim() ? `${input.sourceText.trim()}\n\n` : ""}${t("hook")}:\n${hook.trim()}\n\n${t("full_script")}:\n${script.trim()}`;
@@ -46,7 +36,7 @@ export default function VideoPromptBuilder({ input, result }: Props) {
       });
       setPrompt(detailedPrompt);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("prompt_build_failed"));
+      toast.error(t(errorKey(error)));
     } finally {
       setIsBuilding(false);
     }
@@ -55,57 +45,43 @@ export default function VideoPromptBuilder({ input, result }: Props) {
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(prompt);
-      setCopied(true);
       toast.success(t("copied"));
-      window.setTimeout(() => setCopied(false), 1500);
     } catch {
       toast.error(t("copy_failed"));
     }
   };
 
-  const inputClass = "w-full rounded-xl border border-transparent bg-muted px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground hover:bg-card hover:border-input focus:bg-card focus:border-transparent focus:outline-none focus:ring-4 focus:ring-ring/20 focus:shadow-[0_0_0_1px_hsl(var(--ring))] transition-all resize-y";
-
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="rounded-2xl border border-border bg-card p-5 md:p-6 shadow-card space-y-5"
-    >
-      <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-full bg-accent grid place-items-center shrink-0">
-          <Film className="w-5 h-5 text-accent-foreground" />
+    <section className="sheet no-print p-6 sm:p-10 lg:p-14" aria-labelledby="prompt-title">
+      <h3 id="prompt-title" className="title max-w-[20ch]">{t("video_prompt_builder")}</h3>
+      <p className="mt-4 max-w-[38rem] text-lg leading-snug">{t("video_prompt_builder_help")}</p>
+
+      <div className="mt-8 grid gap-x-10 gap-y-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <div>
+          <label htmlFor="video-hook" className="font-semibold">{t("hook_for_video")}</label>
+          <textarea id="video-hook" dir="auto" rows={5} value={hook} onChange={(event) => setHook(event.target.value)} className="field field-box mt-2 resize-y" />
         </div>
-        <div className="min-w-0">
-          <h3 className="text-lg font-bold text-foreground">{t("video_prompt_builder")}</h3>
+        <div>
+          <label htmlFor="video-script" className="font-semibold">{t("script_for_video")}</label>
+          <textarea id="video-script" dir="auto" rows={9} value={script} onChange={(event) => setScript(event.target.value)} className="field field-box mt-2 resize-y" />
         </div>
       </div>
 
-      <div className="space-y-2">
-        <label htmlFor="video-hook" className="text-sm font-medium text-muted-foreground">{t("hook_for_video")}</label>
-        <textarea id="video-hook" rows={3} value={hook} onChange={(event) => setHook(event.target.value)} placeholder={t("hook_for_video_placeholder")} className={inputClass} />
-      </div>
+      <button type="button" className="btn btn-ink btn-lg mt-6 max-sm:w-full" disabled={isBuilding || !hook.trim() || !script.trim()} onClick={handleBuild}>
+        {t(isBuilding ? "building_detailed_prompt" : "build_detailed_prompt")}
+      </button>
 
-      <div className="space-y-2">
-        <label htmlFor="video-script" className="text-sm font-medium text-muted-foreground">{t("script_for_video")}</label>
-        <textarea id="video-script" rows={8} value={script} onChange={(event) => setScript(event.target.value)} placeholder={t("script_for_video_placeholder")} className={inputClass} />
-      </div>
-
-      <Button type="button" variant="glow" className="w-full h-auto min-h-11 py-3 rounded-full whitespace-normal" disabled={isBuilding || !hook.trim() || !script.trim()} onClick={handleBuild}>
-        <Wand2 className={`w-4 h-4 shrink-0 ${isBuilding ? "animate-spin" : ""}`} />
-        <span>{isBuilding ? t("building_detailed_prompt") : t("build_detailed_prompt")}</span>
-      </Button>
-
-      {prompt && (
-        <div className="border-t border-border pt-5 space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold text-muted-foreground">{t("detailed_video_prompt")}</p>
-            <Button type="button" size="icon" variant="ghost" className="rounded-full shrink-0" onClick={handleCopy} title={t("copy")} aria-label={t("copy")}>
-              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-            </Button>
+      <div role="status">
+        {prompt && (
+          <div className="mt-10 bg-sheet-green p-5 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label htmlFor="video-prompt" className="text-xl font-semibold">{t("detailed_video_prompt")}</label>
+              <button type="button" className="btn btn-ink" onClick={handleCopy}><Copy aria-hidden="true" /> {t("copy")}</button>
+            </div>
+            <textarea id="video-prompt" dir="auto" rows={12} value={prompt} onChange={(event) => setPrompt(event.target.value)} className="field field-box mt-4 resize-y" />
           </div>
-          <textarea aria-label={t("detailed_video_prompt")} rows={10} value={prompt} onChange={(event) => setPrompt(event.target.value)} className={`${inputClass} bg-card`} />
-        </div>
-      )}
-    </motion.section>
+        )}
+      </div>
+    </section>
   );
 }
