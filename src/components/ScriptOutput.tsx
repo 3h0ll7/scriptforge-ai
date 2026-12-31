@@ -1,12 +1,12 @@
-import { motion } from "framer-motion";
-import { Check, Clock, Copy, Eye, Film, Hash, Lightbulb, Target, Type } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Copy, Download, MonitorPlay } from "lucide-react";
 import { toast } from "sonner";
 import { useAppSettings } from "@/hooks/useAppSettings";
-import { Button } from "@/components/ui/button";
+import Teleprompter from "@/components/Teleprompter";
 import VideoPromptBuilder from "@/components/VideoPromptBuilder";
 import type { ScriptInput } from "@/components/ScriptForm";
-import { platformLabels } from "@/lib/ideaTemplates";
+import { durations, labelOf, platformOf, sheet, type Paper } from "@/lib/papers";
+import { fileName, hashtag, markdownText, plainText } from "@/lib/scriptText";
 
 export interface ScriptSection {
   timestamp: string;
@@ -26,154 +26,113 @@ export interface ScriptResult {
   retentionStrategyNotes: string;
 }
 
-function SectionBadge({ section }: { section: string }) {
-  const colors: Record<string, string> = {
-    hook: "chip-pink",
-    intro: "chip-blue",
-    cta: "chip-yellow",
-    outro: "bg-muted text-muted-foreground",
-  };
-  const cls = colors[section] || "bg-muted text-muted-foreground";
-  return (
-    <span className={`px-2.5 py-1 rounded-full text-xs font-semibold uppercase ${cls}`}>
-      {section.replace("_", " ")}
-    </span>
-  );
-}
+/** Scenes run through the revision papers in their real order. */
+const scenePapers: Paper[] = ["blue", "pink", "yellow", "green", "goldenrod", "salmon"];
 
 export default function ScriptOutput({ result, input }: { result: ScriptResult; input: ScriptInput }) {
-  const { t } = useAppSettings();
-  const [copied, setCopied] = useState(false);
+  const { t, language } = useAppSettings();
+  const [title, setTitle] = useState(result.titleOptions[0] ?? input.topic);
+  const [prompting, setPrompting] = useState(false);
 
-  const handleCopy = async () => {
-    const text = result.script.map(s => `[${s.timestamp}] ${s.dialogue}`).join("\n\n");
-    const full = `${result.titleOptions[0]}\n\n"${result.hook.text}"\n\n${text}\n\n${result.cta}`;
+  useEffect(() => setTitle(result.titleOptions[0] ?? input.topic), [result, input.topic]);
+
+  const copy = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(full);
-      setCopied(true);
+      await navigator.clipboard.writeText(text);
       toast.success(t("copied"));
-      setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error(t("copy_failed"));
     }
   };
 
+  const download = () => {
+    const text = markdownText(result, title, {
+      hook: t("hook"), show: t("you_show"), broll: t("b_roll"), cta: t("call_to_action"), tags: t("seo_tags"),
+    });
+    const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName(title);
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const facts = [
+    platformOf(input.platform).label[language],
+    labelOf(durations, input.targetDuration, language),
+    `${result.estimatedWordCount} ${t("words")}`,
+  ];
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.1 }}
-      className="space-y-5"
-    >
-      {/* Cover: lead title + hook, styled like a featured shot */}
-      <div className="rounded-2xl overflow-hidden border border-border bg-card shadow-card">
-        <div className="gradient-accent p-6 md:p-7 space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-card text-xs font-bold text-foreground">{platformLabels[input.platform] ?? input.platform}</span>
-            <span className="px-3 py-1 rounded-full bg-card text-xs font-semibold text-muted-foreground">{input.targetDuration}</span>
-            <span className="px-3 py-1 rounded-full bg-card text-xs font-semibold text-muted-foreground">~{result.estimatedWordCount} {t("words")}</span>
-            <Button type="button" variant="default" size="sm" className="ms-auto shrink-0 rounded-full" onClick={handleCopy} title={t("copy_script")}>
-              {copied ? <Check /> : <Copy />}
-              <span>{copied ? t("copied") : t("copy_script")}</span>
-            </Button>
-          </div>
-          <h2 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight leading-tight">{result.titleOptions[0]}</h2>
-          <div className="flex items-start gap-3">
-            <span className="mt-1 w-8 h-8 shrink-0 rounded-full bg-secondary text-secondary-foreground grid place-items-center"><Target className="w-4 h-4" /></span>
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase text-accent-foreground">{t("hook")} · {result.hook.hookType.replace("_", " ")}</p>
-              <p className="text-foreground text-base md:text-lg font-medium leading-relaxed">"{result.hook.text}"</p>
+    <div className="space-y-5">
+      <article className="sheet" aria-label={title}>
+        <header className="grid gap-x-12 gap-y-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:p-14">
+          <fieldset>
+            <legend className="font-semibold">{t("title_options")}</legend>
+            <div className="mt-3 space-y-1">
+              {result.titleOptions.map((option) => (
+                <label key={option} className="group flex cursor-pointer items-start gap-3 sm:gap-4">
+                  <input type="radio" name="script-title" checked={title === option} onChange={() => setTitle(option)} className="mt-[0.7em] h-5 w-5 shrink-0 accent-black" />
+                  <span dir="auto" className={`min-w-0 flex-1 text-[clamp(1.4rem,2.9vw,2.4rem)] leading-[1.18] tracking-[-0.035em] rtl:leading-[1.45] rtl:tracking-normal ${title === option ? "font-semibold" : "font-light"}`}>
+                    {option}
+                  </span>
+                </label>
+              ))}
             </div>
+          </fieldset>
+          <ul className="flex flex-wrap gap-x-6 gap-y-1 text-lg lg:flex-col lg:text-end">
+            {facts.map((fact) => <li key={fact}>{fact}</li>)}
+          </ul>
+          <div className="no-print flex flex-wrap gap-3 lg:col-span-2">
+            <button type="button" className="btn btn-ink" onClick={() => setPrompting(true)}><MonitorPlay aria-hidden="true" /> {t("prompter_open")}</button>
+            <button type="button" className="btn btn-line" onClick={() => copy(plainText(result, title))}><Copy aria-hidden="true" /> {t("copy_script")}</button>
+            <button type="button" className="btn btn-line" onClick={download}><Download aria-hidden="true" /> {t("download_script")}</button>
           </div>
-        </div>
+        </header>
 
-        {result.titleOptions.length > 1 && (
-          <div className="p-5 md:p-6 space-y-2 border-t border-border">
-            <div className="flex items-center gap-2 mb-1">
-              <Type className="w-4 h-4 text-secondary" />
-              <h3 className="text-sm font-bold text-foreground">{t("title_options")}</h3>
-            </div>
-            {result.titleOptions.map((title, i) => (
-              <div key={i} className="flex items-start gap-3 px-4 py-2.5 bg-muted rounded-xl text-foreground font-medium text-sm">
-                <span className="text-muted-foreground font-bold">{String(i + 1).padStart(2, "0")}</span>
-                <span className="min-w-0">{title}</span>
-              </div>
-            ))}
+        <section className="bg-sheet-yellow px-6 py-8 sm:px-10 lg:px-14 lg:py-12">
+          <h3 className="font-semibold tracking-normal">{t("first_seconds")}</h3>
+          <p dir="auto" className="mt-2 max-w-[26ch] text-[clamp(1.8rem,4.4vw,3.75rem)] font-semibold leading-[1.06] tracking-[-0.045em] rtl:leading-[1.4] rtl:tracking-normal">{result.hook.text}</p>
+        </section>
+
+        <section aria-label={t("full_script")}>
+          <div className="hidden grid-cols-[8.5rem_minmax(0,1.35fr)_minmax(0,1fr)] gap-x-8 px-0 pt-8 font-semibold md:grid" aria-hidden="true">
+            <span className="ps-6">{t("time")}</span><span>{t("you_say")}</span><span>{t("you_show")}</span>
           </div>
-        )}
-      </div>
-
-      {/* Script Sections */}
-      <div className="rounded-2xl border border-border bg-card p-5 md:p-6 shadow-card space-y-1">
-        <div className="flex flex-wrap items-center gap-2 mb-4">
-          <Film className="w-4 h-4 text-secondary" />
-          <h3 className="text-sm font-bold text-foreground">{t("full_script")}</h3>
-          <span className="ms-auto text-xs text-muted-foreground">{result.script.length} {t("scenes")}</span>
-        </div>
-        <div className="space-y-4">
-          {result.script.map((s, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="rounded-xl bg-muted/60 p-4 space-y-1.5"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <Clock className="w-3 h-3 text-muted-foreground" />
-                <span className="text-xs font-mono text-muted-foreground">{s.timestamp}</span>
-                <SectionBadge section={s.section} />
-              </div>
-              <p className="text-foreground text-sm leading-relaxed">{s.dialogue}</p>
-              <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                <Eye className="w-3 h-3 mt-0.5 shrink-0" />
-                <span>{s.visualDirection}</span>
-              </div>
-              {s.bRollSuggestion && (
-                <div className="flex items-start gap-1.5 text-xs text-secondary">
-                  <Film className="w-3 h-3 mt-0.5 shrink-0" />
-                  <span>{t("b_roll")}: {s.bRollSuggestion}</span>
+          <ol className="py-4 md:pt-3">
+            {result.script.map((scene, i) => (
+              <li key={i} className="grid gap-x-8 md:grid-cols-[8.5rem_minmax(0,1.35fr)_minmax(0,1fr)]" style={{ "--paper": sheet(scenePapers[i % scenePapers.length]) } as CSSProperties}>
+                <span dir="ltr" className="tnum bg-[hsl(var(--paper))] px-6 py-2 text-2xl font-semibold tracking-tight md:py-6 rtl:text-end">{scene.timestamp}</span>
+                <p dir="auto" className="px-6 pt-4 text-xl leading-snug md:px-0 md:py-6">{scene.dialogue}</p>
+                <div className="px-6 pb-7 pt-3 md:py-6 md:pe-10 md:ps-0">
+                  <p dir="auto"><span className="font-semibold md:sr-only">{t("you_show")}: </span>{scene.visualDirection}</p>
+                  {scene.bRollSuggestion && <p dir="auto" className="mt-2"><span className="font-semibold">{t("b_roll")}:</span> {scene.bRollSuggestion}</p>}
                 </div>
-              )}
-            </motion.div>
-          ))}
-        </div>
-      </div>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      {/* CTA */}
-      <div className="rounded-2xl gradient-primary text-white p-6 shadow-glow space-y-2">
-        <h3 className="text-xs font-bold uppercase text-white/85">{t("call_to_action")}</h3>
-        <p className="text-white text-lg font-semibold leading-snug">{result.cta}</p>
-      </div>
+        <section className="bg-sheet-cherry px-6 py-8 sm:px-10 lg:px-14 lg:py-12">
+          <h3 className="font-semibold tracking-normal">{t("call_to_action")}</h3>
+          <p dir="auto" className="mt-2 max-w-[34ch] text-[clamp(1.5rem,3vw,2.5rem)] font-semibold leading-[1.12] tracking-[-0.04em] rtl:leading-[1.45] rtl:tracking-normal">{result.cta}</p>
+        </section>
 
-      {/* SEO Tags */}
-      <div className="rounded-2xl border border-border bg-card p-5 md:p-6 shadow-card space-y-3">
-        <div className="flex items-center gap-2">
-          <Hash className="w-4 h-4 text-secondary" />
-          <h3 className="text-sm font-bold text-foreground">{t("seo_tags")}</h3>
+        <div className="grid gap-10 p-6 sm:p-10 md:grid-cols-2 lg:p-14">
+          <section>
+            <h3 className="text-xl font-semibold">{t("retention_strategy")}</h3>
+            <p dir="auto" className="mt-3 leading-relaxed">{result.retentionStrategyNotes}</p>
+          </section>
+          <section>
+            <h3 className="text-xl font-semibold">{t("seo_tags")}</h3>
+            <p dir="auto" className="mt-3 leading-relaxed">{result.seoTags.map(hashtag).join(" ")}</p>
+            <button type="button" className="btn btn-line no-print mt-5" onClick={() => copy(result.seoTags.map(hashtag).join(" "))}><Copy aria-hidden="true" /> {t("copy_tags")}</button>
+          </section>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {result.seoTags.map((tag, i) => {
-            const chips = ["chip-pink", "chip-blue", "chip-yellow", "chip-green", "chip-purple"];
-            return (
-              <span key={i} className={`px-3 py-1.5 rounded-full text-xs font-semibold ${chips[i % chips.length]}`}>
-                #{tag}
-              </span>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Retention Notes */}
-      <div className="rounded-2xl border border-border bg-card p-5 md:p-6 shadow-card space-y-2">
-        <div className="flex items-center gap-2">
-          <Lightbulb className="w-4 h-4 text-secondary" />
-          <h3 className="text-sm font-bold text-foreground">{t("retention_strategy")}</h3>
-        </div>
-        <p className="text-sm text-muted-foreground leading-relaxed">{result.retentionStrategyNotes}</p>
-      </div>
+      </article>
 
       <VideoPromptBuilder input={input} result={result} />
-    </motion.div>
+      <Teleprompter open={prompting} onClose={() => setPrompting(false)} title={title} lines={result.script.map((s) => s.dialogue)} />
+    </div>
   );
 }

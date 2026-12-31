@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://scriptforgeaii.lovable.app/">
-    <img src="docs/assets/banner.svg" alt="ScriptForge AI — Discover ideas. Forge scripts." width="100%" />
+    <img src="public/og.png" alt="ScriptForge AI: type an idea and it prints on a script page while coloured pages fly past" width="100%" />
   </a>
 </p>
 
@@ -31,10 +31,6 @@
 
 <br/>
 
-<p align="center">
-  <img src="docs/assets/demo.gif" alt="ScriptForge demo: typing an idea, filtering the idea gallery, auto-filling the form, switching to dark mode and Arabic" width="88%" />
-</p>
-
 ---
 
 ## 💡 Why ScriptForge
@@ -43,6 +39,7 @@
 
 - **Made for each platform** — pacing and length adapt to YouTube, TikTok, Reels, online courses and webinars.
 - **Script to video** — turn the finished script into a detailed, scene-by-scene prompt for AI video tools.
+- **Straight to camera** — read the finished script from a built-in teleprompter, copy it, or download it.
 - **Open to everyone** — no account, no paywall, full English & Arabic (RTL) support.
 
 ---
@@ -60,8 +57,8 @@
       Edit the hook and script, then build a production-ready prompt for text-to-video models — copy it in one click.
     </td>
     <td width="33%" valign="top">
-      <h4>🧭 Idea gallery</h4>
-      Dribbble-style starter ideas with platform mockups. Filter by platform; one click fills the whole form.
+      <h4>🧭 Idea wall</h4>
+      Twelve starter ideas as cut-paper posters, each in the frame shape of its platform. One click fills the whole brief.
     </td>
   </tr>
   <tr>
@@ -74,8 +71,8 @@
       Generate in English, Arabic or both. The interface switches to a native right-to-left layout.
     </td>
     <td valign="top">
-      <h4>🌗 Light & dark</h4>
-      A clean white/ink/pink design system with semantic tokens, responsive down to small phones.
+      <h4>🌗 Day & night</h4>
+      The design is a shooting script: every colour is a real script-revision paper. Night turns the set deep blue, like a day-for-night shot.
     </td>
   </tr>
 </table>
@@ -127,12 +124,12 @@ flowchart TB
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/desktop-light.png" alt="Home page in light mode" /><p align="center"><sub>Hero & search — light</sub></p></td>
-    <td width="50%"><img src="docs/screenshots/desktop-dark.png" alt="Idea gallery in dark mode" /><p align="center"><sub>Idea gallery — dark</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/film.png" alt="Example film: the script line beside the shot it describes" /><p align="center"><sub>A script playing as a video while you scroll</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/ideas.png" alt="Idea wall with cut-paper posters" /><p align="center"><sub>Idea wall</sub></p></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/support-dialog.png" alt="Support dialog with USDT address" /><p align="center"><sub>Support dialog</sub></p></td>
-    <td align="center"><img src="docs/screenshots/mobile-arabic.png" alt="Mobile layout in Arabic" width="55%" /><p align="center"><sub>Mobile — Arabic (RTL)</sub></p></td>
+    <td><img src="docs/screenshots/script.png" alt="A finished script with title options and hook" /><p align="center"><sub>A finished script</sub></p></td>
+    <td><img src="docs/screenshots/night-arabic.png" alt="Home page in Arabic at night" /><p align="center"><sub>Arabic, at night</sub></p></td>
   </tr>
 </table>
 
@@ -142,7 +139,7 @@ flowchart TB
 
 | Layer | Tools |
 |---|---|
-| **UI** | React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix), Framer Motion, Lucide icons |
+| **UI** | React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix), three.js, Framer Motion, Lucide icons |
 | **Backend** | Supabase Edge Functions (Deno): `generate-script`, `enhance-prompt` |
 | **AI** | Open-weight models via **Groq** (`openai/gpt-oss-120b`, free tier) → **OpenRouter** free models → Lovable AI Gateway, with automatic fallback |
 | **Quality** | ESLint, Vitest, Testing Library, Playwright |
@@ -207,21 +204,23 @@ npx supabase secrets set GROQ_API_KEY=your-groq-key
 
 ```
 scriptforge-ai/
-├── docs/                       # README banner, demo GIF, screenshots
-├── public/                     # Static assets
+├── docs/                       # README screenshots
+├── public/                     # Icon, share image, static assets
 ├── src/
 │   ├── components/
-│   │   ├── IdeaGallery.tsx     # Filterable starter ideas
-│   │   ├── IdeaShot.tsx        # Platform mockup thumbnails
-│   │   ├── ScriptForm.tsx      # Script parameters (accepts presets)
-│   │   ├── ScriptOutput.tsx    # Generated script view
+│   │   ├── Hero.tsx            # The headline you type into
+│   │   ├── PaperSky.tsx        # Mounts the 3D paper scene, with a flat fallback
+│   │   ├── film/               # Example Reel: six drawn shots, played by scrolling
+│   │   ├── IdeaGallery.tsx     # Filterable wall of starter ideas
+│   │   ├── ScriptForm.tsx      # The brief, written as one sentence (accepts presets)
+│   │   ├── ScriptOutput.tsx    # Finished script: titles, hook, say/show columns
+│   │   ├── Teleprompter.tsx    # Full-screen reading view
 │   │   ├── VideoPromptBuilder.tsx
-│   │   ├── SupportDialog.tsx   # USDT donation dialog
 │   │   └── ui/                 # shadcn/ui primitives
 │   ├── hooks/useAppSettings.tsx # Theme, language, EN/AR strings
-│   ├── lib/                    # generateScript, idea templates, donation config
-│   ├── pages/Index.tsx         # Hero · gallery · workspace
-│   └── index.css               # Design tokens (light/dark)
+│   ├── lib/                    # generateScript, paper colours, 3D scene, sample script
+│   ├── pages/Index.tsx
+│   └── index.css               # Design tokens (day/night)
 ├── supabase/
 │   ├── functions/              # Edge functions
 │   └── migrations/
@@ -235,9 +234,10 @@ scriptforge-ai/
 - [x] Script generation for YouTube, TikTok, Reels, courses & webinars
 - [x] Video prompt builder
 - [x] English & Arabic with RTL
-- [x] Dribbble-inspired redesign, idea gallery, dark mode
+- [x] Shooting-script redesign: 3D paper scene, scroll-played example, day and night
+- [x] Teleprompter and Markdown download
 - [x] Free public access, optional donations
-- [ ] Save & export scripts (PDF / Markdown)
+- [ ] Save scripts, export as PDF
 - [ ] More idea templates and niches
 - [ ] Shareable script links
 - [ ] Voice-over generation
@@ -304,6 +304,6 @@ No license file has been added yet, so all rights are reserved by the author by 
 ---
 
 <p align="center">
-  Built by <a href="https://hassanaii.lovable.app"><b>Hassan Salman</b></a> with <a href="https://lovable.dev">Lovable</a>, <a href="https://supabase.com">Supabase</a> and <a href="https://ui.shadcn.com">shadcn/ui</a>.<br/><br/>
+  Built by <a href="https://www.hassanaii.com"><b>Hassan Salman</b></a> with <a href="https://lovable.dev">Lovable</a>, <a href="https://supabase.com">Supabase</a> and <a href="https://ui.shadcn.com">shadcn/ui</a>.<br/><br/>
   <a href="https://scriptforgeaii.lovable.app/"><img src="https://img.shields.io/badge/🎬_Stop_staring_at_a_blank_page-Start_forging-EA4C89?style=for-the-badge" alt="Start forging scripts" /></a>
 </p>

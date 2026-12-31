@@ -1,99 +1,122 @@
-import { useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Clock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence, MotionConfig, type MotionStyle } from "framer-motion";
+import IdeaPoster from "@/components/IdeaPoster";
 import { useAppSettings } from "@/hooks/useAppSettings";
-import IdeaShot from "@/components/IdeaShot";
-import { ideaTemplates, platformLabels, type IdeaTemplate } from "@/lib/ideaTemplates";
+import { ideaTemplates, type IdeaTemplate } from "@/lib/ideaTemplates";
+import { justify } from "@/lib/justify";
+import { durations, labelOf, platformOf, platforms, sheet } from "@/lib/papers";
 
-const filters = ["all", "youtube", "tiktok", "reels", "course", "webinar"] as const;
-type Filter = (typeof filters)[number];
+/** Breaks a headline into poster lines, keeping a number with its noun in longer ones. */
+const posterLines = (headline: string) => {
+  const words = headline.split(" ");
+  return words.length > 2 ? [words[0], words.slice(1).join(" ")] : words;
+};
 
-interface Props {
-  onUse: (template: IdeaTemplate) => void;
+const OWN_RATIO = 9 / 16;
+
+function useWide() {
+  const [wide, setWide] = useState(() => window.innerWidth >= 1000);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1000px)");
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return wide;
 }
 
-export default function IdeaGallery({ onUse }: Props) {
-  const { t, language } = useAppSettings();
-  const [filter, setFilter] = useState<Filter>("all");
+interface Props {
+  onUse: (idea: IdeaTemplate) => void;
+  onOwn: () => void;
+}
 
-  const visible = useMemo(
-    () => (filter === "all" ? ideaTemplates : ideaTemplates.filter((item) => item.values.platform === filter)),
-    [filter],
-  );
+export default function IdeaGallery({ onUse, onOwn }: Props) {
+  const { t, language } = useAppSettings();
+  const [filter, setFilter] = useState("all");
+  const wide = useWide();
+  const ideas = ideaTemplates.filter((idea) => filter === "all" || idea.values.platform === filter);
+  const frames = justify([...ideas.map((idea) => platformOf(idea.values.platform).ratio), OWN_RATIO], wide ? 4 : 2.9);
+  const filters = [{ value: "all", label: t("all"), paper: undefined }, ...platforms.map((p) => ({ value: p.value, label: p.label[language], paper: p.paper }))];
 
   return (
-    <section id="explore" className="scroll-mt-28 max-w-workspace mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-6 md:mb-8">
-        <div>
-          <h2 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">{t("explore_ideas")}</h2>
-          <p className="text-muted-foreground text-sm md:text-base mt-1">{t("explore_ideas_subtitle")}</p>
-        </div>
-
-        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-1" role="group" aria-label={t("filter_by_platform")}>
-          {filters.map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={filter === key}
-              onClick={() => setFilter(key)}
-              className={`shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                filter === key ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {key === "all" ? t("all") : platformLabels[key]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <motion.ul layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-8">
-        <AnimatePresence mode="popLayout">
-          {visible.map((item) => {
-            const title = item.title[language];
-            return (
-              <motion.li
-                key={item.id}
-                layout
-                initial={{ opacity: 0, scale: 0.97 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.97 }}
-                transition={{ duration: 0.2 }}
+    <section id="ideas" className="on-ground relative z-[2] bg-ground py-20 md:py-28" aria-labelledby="ideas-title">
+      <div className="shell">
+        <h2 id="ideas-title" className="title stretch-ar max-w-[18ch]">{t("ideas_title")}</h2>
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+          <p className="max-w-[34rem] text-lg leading-snug">{t("ideas_sub")}</p>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("filter_by_platform")}>
+            {filters.map(({ value, label, paper }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+                style={filter !== value ? { background: `hsl(${sheet(paper ?? "white")})` } : undefined}
+                className={`btn !min-h-11 !px-4 !py-1.5 ${filter === value ? "!bg-sheet-ink !text-sheet-white dark:ring-2 dark:ring-white" : "hover:brightness-90"}`}
               >
-                <button
-                  type="button"
-                  onClick={() => onUse(item)}
-                  className="group block w-full text-start rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
-                  aria-label={`${t("use_idea")}: ${title}`}
-                >
-                  <div className="relative">
-                    <IdeaShot idea={item} />
-                    <span className="absolute top-3 start-3 rounded-full bg-card/90 backdrop-blur text-[11px] font-bold text-foreground px-2.5 py-1 shadow-sm">
-                      {platformLabels[item.values.platform]}
-                    </span>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-                    <div className="absolute inset-x-0 bottom-0 rounded-b-xl p-4 pt-12 bg-gradient-to-t from-black/70 via-black/30 to-transparent hidden sm:flex items-end justify-between gap-3 opacity-0 translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:group-focus-visible:opacity-100 sm:group-focus-visible:translate-y-0 transition-all duration-200">
-                      <p className="text-white text-sm font-semibold leading-snug line-clamp-2">{title}</p>
-                      <span className="shrink-0 w-9 h-9 rounded-full bg-white text-[hsl(243_48%_9%)] grid place-items-center" aria-hidden="true">
-                        <ArrowUpRight className="w-4 h-4 rtl:-scale-x-100" />
-                      </span>
-                    </div>
-                  </div>
-
-                  <p className="mt-3 text-sm font-bold text-foreground leading-snug line-clamp-1 sm:hidden">{title}</p>
-                  <div className="mt-1.5 sm:mt-3 flex items-center gap-2 min-w-0">
-                    <span className="w-6 h-6 rounded-full shrink-0" style={{ background: `linear-gradient(135deg, hsl(${item.colors[0]}), hsl(${item.colors[1]}))` }} aria-hidden="true" />
-                    <p className="text-sm font-semibold text-foreground/80 truncate">{item.audience[language]}</p>
-                    <span className="ms-auto shrink-0 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                      {item.values.targetDuration}
+        <MotionConfig reducedMotion="user" transition={{ type: "spring", duration: 0.55, bounce: 0.12 }}>
+          <div className="wall mt-10">
+            <AnimatePresence initial={false} mode="popLayout">
+              {ideas.map((idea, i) => {
+                const platform = platformOf(idea.values.platform);
+                const lines = posterLines(idea.headline[language]);
+                return (
+                  <motion.button
+                    key={idea.id}
+                    layout="position"
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    type="button"
+                    className="poster"
+                    data-wide={platform.ratio > 1}
+                    onClick={() => onUse(idea)}
+                    style={{
+                      "--ratio": platform.ratio,
+                      "--share": frames[i].share,
+                      "--gaps": frames[i].gaps,
+                      "--paper": sheet(platform.paper),
+                      "--longest": Math.max(4.4, ...lines.map((l) => l.length)),
+                      "--cap": platform.ratio > 1 ? "25cqh" : "17.5cqh",
+                    } as MotionStyle}
+                  >
+                    <IdeaPoster id={idea.id} />
+                    <span className="poster-head stretch-ar" aria-hidden="true">
+                      {lines.map((line) => <span key={line} className="block whitespace-nowrap">{line}</span>)}
                     </span>
-                  </div>
-                </button>
-              </motion.li>
-            );
-          })}
-        </AnimatePresence>
-      </motion.ul>
+                    <span className="poster-foot">
+                      {idea.title[language]}
+                      <span className="mt-1 block text-sm font-normal"><bdi>{platform.label[language]}</bdi>{language === "ar" ? "، " : ", "}<bdi>{labelOf(durations, idea.values.targetDuration, language)}</bdi></span>
+                    </span>
+                  </motion.button>
+                );
+              })}
+              <motion.button
+                key="own"
+                layout="position"
+                type="button"
+                className="poster"
+                data-wide={false}
+                onClick={onOwn}
+                style={{ "--ratio": OWN_RATIO, "--share": frames[ideas.length].share, "--gaps": frames[ideas.length].gaps, "--paper": sheet("cherry"), "--longest": 5, "--cap": "17.5cqh" } as MotionStyle}
+              >
+                <IdeaPoster id="own" />
+                <span className="poster-head stretch-ar" aria-hidden="true">
+                  {t("own_idea").split(" ").map((word) => <span key={word} className="block whitespace-nowrap">{word}</span>)}
+                </span>
+                <span className="poster-foot">{t("own_idea_cta")}</span>
+              </motion.button>
+            </AnimatePresence>
+          </div>
+        </MotionConfig>
+      </div>
     </section>
   );
 }

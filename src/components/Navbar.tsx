@@ -1,78 +1,63 @@
-import { Sun, Moon, Languages, Compass, FilePenLine, Film, Plus } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Moon, Sun } from "lucide-react";
 import { useAppSettings } from "@/hooks/useAppSettings";
-import { Button } from "@/components/ui/button";
 
 const links = [
-  { href: "#explore", key: "explore", icon: Compass },
-  { href: "#script-form", key: "new_script", icon: FilePenLine },
-  { href: "#script-output", key: "results", icon: Film },
+  { href: "#example", key: "nav_example" },
+  { href: "#ideas", key: "nav_ideas" },
 ];
+
+export function Mark({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <path d="M9 7 27 3l3 21-18 4z" fill="hsl(var(--sheet-cherry))" />
+      <path d="M6 6h19v22H6z" fill="hsl(var(--sheet-yellow))" />
+      <path d="m2 8 19-2 2 22-19 2z" fill="hsl(var(--sheet-ink))" />
+      <path d="m7 14 10-1M7.5 18.5l10.5-1M8 23l6-.6" stroke="hsl(var(--sheet-white))" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export default function Navbar() {
   const { theme, setTheme, language, setLanguage, t } = useAppSettings();
+  const day = theme === "light";
 
   return (
-    <header className="sticky top-0 z-50 bg-background/85 backdrop-blur-xl border-b border-border">
-      <div className="max-w-workspace mx-auto h-16 md:h-[72px] px-4 sm:px-6 lg:px-8 flex items-center gap-4 md:gap-8">
-        <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="ScriptForge AI">
-          <span className="w-8 h-8 rounded-full bg-brand text-white grid place-items-center text-sm font-bold" aria-hidden="true">S</span>
-          <span className="text-lg md:text-xl font-bold tracking-tight text-foreground">
-            scriptforge<span className="text-brand">.</span>
-          </span>
-        </Link>
+    <header className="no-print pointer-events-none fixed inset-x-0 top-0 z-50 py-3 sm:py-4">
+      <a href="#brief" className="btn btn-ink pointer-events-auto absolute start-4 top-3 -translate-y-24 focus:translate-y-0">{t("skip")}</a>
+      <div className="shell flex items-start justify-between gap-2 [&>*]:pointer-events-auto">
+        <a href="#top" className="flex h-11 items-center gap-2 rounded-full bg-sheet-white pe-4 ps-2 text-lg font-semibold tracking-tight text-sheet-ink" dir="ltr">
+          <Mark className="h-7 w-7" />
+          <span className="max-[359px]:sr-only">ScriptForge</span>
+        </a>
 
-        <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
-          {links.map(({ href, key }) => (
-            <a key={key} href={href} className="px-3 py-2 rounded-full text-sm font-semibold text-foreground/80 hover:text-foreground hover:bg-muted transition-colors">
-              {t(key)}
-            </a>
-          ))}
-        </nav>
-
-        <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
-          <Button
+        <div className="flex h-11 items-center rounded-full bg-sheet-white text-[0.9375rem] font-medium text-sheet-ink">
+          <nav aria-label={t("nav_label")} className="hidden items-center ps-2 md:flex">
+            {links.map(({ href, key }) => (
+              <a key={key} href={href} className="rounded-full px-3 py-2 hover:bg-sheet-yellow">{t(key)}</a>
+            ))}
+          </nav>
+          <button
             type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-            className="rounded-full hover:bg-muted"
-            aria-label={t("theme")}
-            title={t("theme")}
+            onClick={() => setTheme(day ? "dark" : "light")}
+            aria-label={`${t("theme")}: ${t(day ? "light" : "dark")}`}
+            className="flex h-11 items-center gap-2 rounded-full px-3 hover:bg-sheet-yellow"
           >
-            {theme === "light" ? <Moon className="text-muted-foreground" /> : <Sun className="text-muted-foreground" />}
-          </Button>
-
-          <Button
+            {day ? <Sun className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" /> : <Moon className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />}
+            <span className="hidden sm:inline">{t(day ? "light" : "dark")}</span>
+          </button>
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
+            lang={language === "en" ? "ar" : "en"}
             onClick={() => setLanguage(language === "en" ? "ar" : "en")}
-            className="rounded-full hover:bg-muted text-xs text-muted-foreground"
-            aria-label={t("app_language")}
-            title={t("app_language")}
+            className="flex h-11 items-center rounded-full px-3 hover:bg-sheet-yellow"
           >
-            <Languages />
-            <span>{language === "en" ? "ع" : "EN"}</span>
-          </Button>
-
-          <Button asChild variant="default" size="sm" className="rounded-full px-4 h-10">
-            <a href="#script-form">
-              <Plus />
-              <span className="hidden sm:inline">{t("start_new_script")}</span>
-            </a>
-          </Button>
+            {language === "en" ? "العربية" : "English"}
+          </button>
+          <a href="#brief" className="flex h-11 items-center whitespace-nowrap rounded-full bg-sheet-ink px-4 text-sheet-white transition-colors hover:bg-sheet-yellow hover:text-sheet-ink max-[430px]:hidden">
+            {t("nav_write")}
+          </a>
         </div>
       </div>
-
-      <nav className="md:hidden flex gap-1 overflow-x-auto px-4 pb-2 -mt-1" aria-label="Mobile navigation">
-        {links.map(({ href, key, icon: Icon }) => (
-          <a key={key} href={href} className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-muted text-xs font-semibold text-foreground/80">
-            <Icon className="w-3.5 h-3.5" />
-            {t(key)}
-          </a>
-        ))}
-      </nav>
     </header>
   );
 }

@@ -5,6 +5,12 @@ import type { ScriptResult } from "@/components/ScriptOutput";
 
 type GenerateScriptError = Error & { status?: number };
 
+/** Which message to show; the raw reason goes to the console. */
+export function errorKey(error: unknown): "error_busy" | "error_generic" {
+  console.error(error);
+  return (error as GenerateScriptError | null)?.status === 429 ? "error_busy" : "error_generic";
+}
+
 async function buildFunctionError(error: unknown): Promise<GenerateScriptError> {
   if (error instanceof FunctionsHttpError) {
     const status = error.context.status;

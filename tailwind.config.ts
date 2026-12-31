@@ -13,7 +13,8 @@ export default {
       },
     },
     fontFamily: {
-      sans: ["Space Grotesk", "system-ui", "Segoe UI", "Tahoma", "sans-serif"],
+      sans: ["var(--font-ui)"],
+      page: ["var(--font-page)"],
     },
     extend: {
       colors: {
@@ -51,6 +52,19 @@ export default {
           foreground: "hsl(var(--card-foreground))",
         },
         brand: "hsl(var(--brand))",
+        ground: "hsl(var(--ground))",
+        "on-ground": "hsl(var(--on-ground) / <alpha-value>)",
+        sheet: {
+          white: "hsl(var(--sheet-white) / <alpha-value>)",
+          blue: "hsl(var(--sheet-blue) / <alpha-value>)",
+          pink: "hsl(var(--sheet-pink) / <alpha-value>)",
+          yellow: "hsl(var(--sheet-yellow) / <alpha-value>)",
+          green: "hsl(var(--sheet-green) / <alpha-value>)",
+          goldenrod: "hsl(var(--sheet-goldenrod) / <alpha-value>)",
+          salmon: "hsl(var(--sheet-salmon) / <alpha-value>)",
+          cherry: "hsl(var(--sheet-cherry) / <alpha-value>)",
+          ink: "hsl(var(--sheet-ink) / <alpha-value>)",
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
